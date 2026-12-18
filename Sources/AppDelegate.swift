@@ -13,13 +13,11 @@ final class StatusBarInteractionView: NSView {
     private var accumulatedDelta: CGFloat = 0
 
     override func scrollWheel(with event: NSEvent) {
-        // Ignore momentum coasting so a single trackpad flick doesn't overshoot
         if event.momentumPhase != [] { return }
 
         let dy = event.scrollingDeltaY
         guard abs(dy) > 0.1 else { return }
 
-        // Normalize so physical upward scroll = Volume Up
         let direction: CGFloat = event.isDirectionInvertedFromDevice ? -dy : dy
         accumulatedDelta += direction
 
@@ -51,7 +49,7 @@ final class StatusBarInteractionView: NSView {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
-    private let client = SamsungM7Client()
+    private let client = SamsungDisplayClient()
     private let audioMonitor = AudioOutputMonitor()
     private let keyInterceptor = MediaKeyInterceptor()
     private let remoteController = RemoteWindowController()
@@ -59,10 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var currentAudioOutput = AudioOutputInfo(name: "Unknown", transportType: 0)
     private var accessibilityPollTimer: Timer?
 
-    private let enabledKey = "M7Volume.Enabled"
-    private let onlyHDMIKey = "M7Volume.OnlyWhenHDMI"
-    private let volumeStepKey = "M7Volume.VolumeStep"
-    private let autoSleepWakeKey = "M7Volume.AutoSleepWake"
+    private let enabledKey = "SamsungMonitor.Enabled"
+    private let onlyHDMIKey = "SamsungMonitor.OnlyWhenHDMI"
+    private let volumeStepKey = "SamsungMonitor.VolumeStep"
+    private let autoSleepWakeKey = "SamsungMonitor.AutoSleepWake"
 
     private var isInterceptionEnabled: Bool {
         get {
@@ -115,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
-        // Audio output tracking (auto-connects when HDMI/Samsung audio becomes active, disconnects when unplugged)
+        // Audio output tracking
         currentAudioOutput = audioMonitor.currentOutput()
         audioMonitor.onOutputChanged = { [weak self] info in
             self?.currentAudioOutput = info
@@ -124,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         audioMonitor.startObserving()
 
-        // Display plug/unplug detection (HDMI cable connected/disconnected)
+        // Display plug/unplug detection
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleDisplayChange),
@@ -132,14 +130,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             object: nil
         )
 
-        // Samsung M7 client callbacks
+        // Samsung display client callbacks
         client.onStateChanged = { [weak self] newState in
             guard let self = self else { return }
             self.updateStatusIcon()
             self.remoteController.stateModel.update(state: newState, hasMac: self.client.savedWifiMac != nil)
         }
 
-        // Full Remote UI callbacks (works even when not connected via HDMI)
+        // Desktop Widget / Floating Remote callbacks (works even without HDMI)
         remoteController.onSendKey = { [weak self] key in
             self?.client.sendKey(key)
         }
@@ -189,6 +187,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             object: nil
         )
 
+        // Restore Desktop Remote Widget if user placed it on their Desktop
+        remoteController.restoreIfEnabled()
         syncConnectionToHardwareState()
     }
 
@@ -274,7 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !MediaKeyInterceptor.isAccessibilityGranted(prompt: false) {
             symbolName = "speaker.badge.exclamationmark"
             alpha = 1.0
-        } else if !isRoutingActive {
+        } else if !isRoutingActive && !remoteController.isVisible {
             symbolName = "speaker.wave.2"
             alpha = 0.45
         } else {
@@ -291,11 +291,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "M7Volume")
+        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Samsung Monitor")
         image?.isTemplate = true
         button.image = image
         button.alphaValue = alpha
-        button.toolTip = "M7Volume — Scroll to adjust volume, Option-click to mute"
+        button.toolTip = "Samsung Monitor — Scroll to adjust volume, Option-click to mute"
     }
 
     // MARK: - Menu Construction
@@ -313,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .waitingForAllow:
             statusTitle = "Monitor: Click 'Allow' on TV screen..."
         case .connected(let name):
-            let label = SamsungM7Client.cleanDisplayName(name ?? "Samsung Display")
+            let label = SamsungDisplayClient.cleanDisplayName(name ?? "Samsung Display")
             statusTitle = "\(label) • Connected (\(client.monitorIP))"
         case .disconnected(let reason):
             if let reason = reason, !reason.isEmpty {
@@ -347,12 +347,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // 3. Open Full Remote UI + Quick volume controls
+        // 3. Desktop Remote Widget & Floating Remote
         let hasIP = !client.monitorIP.isEmpty
-        let openRemoteTitle = remoteController.isVisible ? "Hide TV Remote" : "Open TV Remote..."
-        let openRemoteItem = NSMenuItem(title: openRemoteTitle, action: #selector(toggleRemoteWindow), keyEquivalent: "r")
-        openRemoteItem.target = self
-        menu.addItem(openRemoteItem)
+        let desktopWidgetItem = NSMenuItem(
+            title: "Desktop Remote Widget",
+            action: #selector(toggleDesktopWidget),
+            keyEquivalent: "w"
+        )
+        desktopWidgetItem.target = self
+        desktopWidgetItem.state = (remoteController.isVisible && remoteController.stateModel.placementMode == .desktopWidget) ? .on : .off
+        menu.addItem(desktopWidgetItem)
+
+        let floatingTitle = (remoteController.isVisible && remoteController.stateModel.placementMode == .floating)
+            ? "Hide Floating Remote"
+            : "Open Floating Remote..."
+        let floatingItem = NSMenuItem(title: floatingTitle, action: #selector(toggleFloatingRemote), keyEquivalent: "r")
+        floatingItem.target = self
+        menu.addItem(floatingItem)
 
         menu.addItem(.separator())
 
@@ -436,7 +447,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hdmiOnlyItem.state = onlyWhenHDMIActive ? .on : .off
         menu.addItem(hdmiOnlyItem)
 
-        // Volume Step submenu
         let stepMenu = NSMenu()
         for step in [1, 2, 3] {
             let label = step == 1 ? "1x (Fine)" : (step == 2 ? "2x (Balanced)" : "3x (Fast)")
@@ -497,7 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         resetItem.target = self
         advMenu.addItem(resetItem)
 
-        let uninstallItem = NSMenuItem(title: "Uninstall M7Volume...", action: #selector(uninstallApp), keyEquivalent: "")
+        let uninstallItem = NSMenuItem(title: "Uninstall Samsung Monitor...", action: #selector(uninstallApp), keyEquivalent: "")
         uninstallItem.target = self
         advMenu.addItem(uninstallItem)
 
@@ -507,15 +517,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit M7Volume", action: #selector(quitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit Samsung Monitor", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
     }
 
     // MARK: - Actions
 
-    @objc private func toggleRemoteWindow() {
-        remoteController.toggle()
+    @objc private func toggleDesktopWidget() {
+        remoteController.toggleDesktopWidget()
+    }
+
+    @objc private func toggleFloatingRemote() {
+        remoteController.toggleFloatingRemote()
     }
 
     @objc private func sendVolUp() { client.sendKey("KEY_VOLUP", repeatCount: volumeStep) }
@@ -570,8 +584,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
             if devices.isEmpty {
                 let alert = NSAlert()
-                alert.messageText = "No Samsung Monitor Found"
-                alert.informativeText = "Make sure your Samsung M7 is turned on and connected to the same Wi-Fi network as your Mac.\n\nYou can also enter the IP manually from the M7's Settings → General → Network → Network Status."
+                alert.messageText = "No Samsung Display Found"
+                alert.informativeText = "Make sure your Samsung Monitor or TV is turned on and connected to the same Wi-Fi network as your Mac.\n\nYou can also enter the IP manually from Settings → General → Network → Network Status."
                 alert.addButton(withTitle: "Enter IP Manually")
                 alert.addButton(withTitle: "Cancel")
                 if alert.runModal() == .alertFirstButtonReturn {
@@ -589,12 +603,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 let alert = NSAlert()
                 alert.messageText = "Found \(device.name)"
-                alert.informativeText = "Connecting to \(device.ip).\n\nIf a prompt appears on your Samsung M7 screen, click 'Allow' with your remote to finish pairing."
+                alert.informativeText = "Connecting to \(device.ip).\n\nIf a prompt appears on your Samsung display, click 'Allow' with your remote to finish pairing."
                 alert.addButton(withTitle: "OK")
                 alert.runModal()
             } else {
                 let alert = NSAlert()
-                alert.messageText = "Select Your Samsung Monitor"
+                alert.messageText = "Select Your Samsung Display"
                 alert.informativeText = "Multiple Samsung displays were found on your network:"
                 let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
                 for d in devices {
@@ -618,8 +632,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func promptForIP() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Samsung M7 IP Address"
-        alert.informativeText = "Find this on your M7 under:\nSettings → General → Network → Network Status"
+        alert.messageText = "Samsung Display IP Address"
+        alert.informativeText = "Find this on your Samsung Monitor/TV under:\nSettings → General → Network → Network Status"
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
         input.placeholderString = "e.g. 192.168.1.42"
         input.stringValue = client.monitorIP
@@ -631,10 +645,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if alert.runModal() == .alertFirstButtonReturn {
             let ip = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if !ip.isEmpty {
-                guard SamsungM7Client.isPrivateLocalIPv4(ip) else {
+                guard SamsungDisplayClient.isPrivateLocalIPv4(ip) else {
                     let err = NSAlert()
                     err.messageText = "Invalid Local IP Address"
-                    err.informativeText = "For security, M7Volume only connects to local network IPv4 addresses (e.g. 192.168.x.x, 10.x.x.x, or 172.16.x.x)."
+                    err.informativeText = "For security, Samsung Monitor only connects to local network IPv4 addresses (e.g. 192.168.x.x, 10.x.x.x, or 172.16.x.x)."
                     err.runModal()
                     return
                 }
@@ -680,9 +694,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func uninstallApp() {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Uninstall M7Volume?"
+        alert.messageText = "Uninstall Samsung Monitor?"
         alert.alertStyle = .warning
-        alert.informativeText = "This will:\n• Disable Launch at Login\n• Clear saved preferences & Accessibility permission\n• Move M7Volume.app to the Trash and quit"
+        alert.informativeText = "This will:\n• Disable Launch at Login\n• Clear saved preferences & Accessibility permission\n• Move SamsungMonitor.app to the Trash and quit"
         alert.addButton(withTitle: "Uninstall")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }

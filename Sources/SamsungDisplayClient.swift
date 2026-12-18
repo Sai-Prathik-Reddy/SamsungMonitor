@@ -17,13 +17,13 @@ struct DiscoveredSamsungDevice {
     let wifiMac: String?
 }
 
-final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate {
-    private let clientNameBase64 = Data("M7Volume".utf8).base64EncodedString()
-    private let ipKey = "M7Volume.MonitorIP"
-    private let tokenKey = "M7Volume.AuthToken"
-    private let nameKey = "M7Volume.MonitorName"
-    private let deviceIdKey = "M7Volume.DeviceID"
-    private let macKey = "M7Volume.WifiMac"
+final class SamsungDisplayClient: NSObject, URLSessionDelegate, URLSessionWebSocketDelegate {
+    private let clientNameBase64 = Data("SamsungMonitor".utf8).base64EncodedString()
+    private let ipKey = "SamsungMonitor.MonitorIP"
+    private let tokenKey = "SamsungMonitor.AuthToken"
+    private let nameKey = "SamsungMonitor.MonitorName"
+    private let deviceIdKey = "SamsungMonitor.DeviceID"
+    private let macKey = "SamsungMonitor.WifiMac"
 
     private var session: URLSession!
     private var webSocketTask: URLSessionWebSocketTask?
@@ -157,9 +157,9 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
         return s.isEmpty ? "Samsung Display" : s
     }
 
-    /// Compact label for the floating Remote header (e.g., "M7", "M8", "M5", or clean short model name).
+    /// Compact label for the Remote header (e.g., "M7", "M8", "M5", or clean short model name).
     static func shortRemoteName(from raw: String?) -> String {
-        guard let raw = raw, !raw.isEmpty else { return "M7" }
+        guard let raw = raw, !raw.isEmpty else { return "Samsung Monitor" }
         let clean = cleanDisplayName(raw)
         let upper = clean.uppercased()
         for series in ["M9", "M8", "M7", "M5"] {
@@ -167,7 +167,6 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
                 return series
             }
         }
-        // Strip possessive owner prefix like "Alex's " if present
         if let range = clean.range(of: "'s ") {
             let trimmed = String(clean[range.upperBound...]).trimmingCharacters(in: .whitespaces)
             if !trimmed.isEmpty { return trimmed }
@@ -203,7 +202,7 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
             return
         }
 
-        guard SamsungM7Client.isPrivateLocalIPv4(ip) else {
+        guard SamsungDisplayClient.isPrivateLocalIPv4(ip) else {
             state = .disconnected(reason: "Only local LAN IPs allowed")
             return
         }
@@ -489,7 +488,7 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let device = json["device"] as? [String: Any] else { return }
             if let name = device["name"] as? String {
-                let cleanName = SamsungM7Client.cleanDisplayName(name)
+                let cleanName = SamsungDisplayClient.cleanDisplayName(name)
                 self?.savedDeviceName = cleanName
                 if case .connected = self?.state {
                     self?.state = .connected(deviceName: cleanName)
@@ -513,7 +512,7 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
            let serverTrust = challenge.protectionSpace.serverTrust,
            challenge.protectionSpace.host == monitorIP,
-           SamsungM7Client.isPrivateLocalIPv4(challenge.protectionSpace.host) {
+           SamsungDisplayClient.isPrivateLocalIPv4(challenge.protectionSpace.host) {
             completionHandler(.useCredential, URLCredential(trust: serverTrust))
         } else {
             completionHandler(.cancelAuthenticationChallenge, nil)
@@ -549,7 +548,7 @@ final class SamsungM7Client: NSObject, URLSessionDelegate, URLSessionWebSocketDe
                           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let device = json["device"] as? [String: Any] else { return }
                     let rawName = (device["name"] as? String) ?? "Samsung Smart Monitor"
-                    let name = SamsungM7Client.cleanDisplayName(rawName)
+                    let name = SamsungDisplayClient.cleanDisplayName(rawName)
                     let model = (device["modelName"] as? String) ?? ""
                     let deviceId = (device["id"] as? String) ?? (json["id"] as? String)
                     let wifiMac = device["wifiMac"] as? String

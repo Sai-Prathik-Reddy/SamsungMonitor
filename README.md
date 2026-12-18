@@ -1,31 +1,32 @@
-# M7Volume
+# Samsung Monitor
 
-A lightweight (~600 KB), zero-dependency, native macOS menu bar app and floating TV remote for **Samsung Smart Monitors (M5, M7, M8, M9, Odyssey)** and **Samsung Tizen Smart TVs**.
+A lightweight (~650 KB), zero-dependency, native macOS menu bar app and **placeable Desktop Remote Widget** for **Samsung Smart Monitors (M5, M7, M8, M9, Odyssey)** and **Samsung Tizen Smart TVs**.
 
-Control your monitor's **actual hardware speaker volume** directly from your Mac's keyboard volume keys, scroll wheel, or a sleek floating remote UI — even when your Mac isn't connected via HDMI.
+Control your display's **actual hardware speaker volume** and full TV remote directly from your Mac's keyboard, scroll wheel, or Desktop Widget—even when your Mac isn't connected via HDMI.
 
 ---
 
 ## Why This Exists
 
-macOS disables native volume control over HDMI, and Samsung Smart Monitors (running Tizen OS) ignore standard HDMI DDC/CI volume commands. **M7Volume** solves this by talking directly to your Samsung display's built-in local network remote API (`wss://<local-ip>:8002`) so your Mac controls the monitor's real hardware volume—no software volume scaling, no paid apps, and completely in sync with your physical Samsung remote.
+macOS disables native volume control over HDMI, and Samsung Smart Monitors (running Tizen OS) ignore standard HDMI DDC/CI volume commands. **Samsung Monitor** connects directly to your display's built-in local network remote API (`wss://<local-ip>:8002`) so your Mac controls the display's real hardware volume—no software volume scaling, no paid apps, and completely in sync with your physical Samsung remote.
 
 ---
 
 ## Features
 
-- **Native Mac Volume Keys:** Intercepts `Volume Up`, `Volume Down`, and `Mute` keys and hides macOS's blocked (🚫) volume overlay.
-- **Smart HDMI Audio Detection:** Automatically activates when HDMI / Samsung audio is selected, and passes volume keys straight through when using MacBook speakers, AirPods, or USB audio.
-- **Zero-Touch HDMI Auto-Connect & IP Recovery:** Detects HDMI plug/unplug automatically. If your router assigns the display a new DHCP IP, it silently rediscovers the display by device ID and reconnects while keeping your saved pairing token.
-- **Full Floating TV Remote UI (Works Without HDMI):**
-  - Open anytime from the menu bar (`Open TV Remote...` / `⌘R`) over Wi-Fi—even without an HDMI cable connected.
-  - Direct **HDMI 1**, **HDMI 2**, and **Source** switching.
-  - Circular **D-Pad** (Up / Down / Left / Right / OK) + **Mac keyboard navigation** (Arrow keys, Enter, Esc/Delete for Back, Space for Play/Pause) when the remote window is focused.
-  - **Power**, **Wake (Wake-on-LAN)**, **Smart Hub (Home)**, **Settings**, **Exit**, **Volume Rocker**, **Media Playback**, **CH +/−**, and **Pin on Top**.
+- **Placeable Desktop Remote Widget (Works Without HDMI):**
+  - Pin a sleek frosted-glass Samsung Remote directly onto your **macOS Desktop** (`Desktop Remote Widget` / `⌘W`)—sits cleanly on your wallpaper behind open app windows, stays across Spaces, and remembers its exact dragged position across restarts.
+  - Switch in 1 click between **Desktop Widget** mode and **Floating on Top** (`⌘R`).
+  - Direct **HDMI 1**, **HDMI 2**, and **Source** buttons.
+  - Circular **D-Pad** (Up / Down / Left / Right / OK) + **Mac keyboard navigation** (Arrow keys, Enter, Esc/Delete for Back, Space for Play/Pause) when clicked.
+  - **Power**, **Wake (Wake-on-LAN)**, **Smart Hub (Home)**, **Settings**, **Exit**, **Volume Rocker (`+` / Mute / `−`)**, **Rewind / Play-Pause / Forward**, and **CH +/−**.
+- **Native Mac Volume Keys:** Intercepts `Volume Up`, `Volume Down`, and `Mute` keys and suppresses macOS's blocked (🚫) volume overlay.
+- **Smart HDMI Audio Detection:** Automatically activates when HDMI / Samsung audio is selected, and passes volume keys through untouched when using MacBook speakers, AirPods, or USB audio.
+- **Zero-Touch HDMI Auto-Connect & IP Recovery:** Detects HDMI plug/unplug automatically. If your router assigns the display a new DHCP IP, it silently rediscovers the display by device ID and reconnects while preserving your saved pairing token.
 - **Menu Bar Scroll-Wheel Control:** Hover over the menu bar speaker icon and scroll up/down to change volume, or **Option-click** (or middle-click) to mute.
 - **Volume Step Size (`1x` / `2x` / `3x`):** Jump faster across Samsung's 0–100 volume scale.
 - **Auto Sleep & Wake with Mac:** Optionally puts the display into standby when your Mac sleeps and wakes it via Wake-on-LAN when your Mac wakes.
-- **Ultra-Lite & Clean:** Pure Swift (`AppKit` + `SwiftUI`), ~600 KB total, no Dock icon, no background daemons, and a built-in 1-click uninstall option.
+- **Ultra-Lite & Clean:** Pure Swift (`AppKit` + `SwiftUI`), ~650 KB total, no Dock icon, no background daemons, and a built-in 1-click uninstall option.
 
 ---
 
@@ -41,13 +42,13 @@ macOS disables native volume control over HDMI, and Samsung Smart Monitors (runn
 ## Quick Install (1 Command)
 
 ```zsh
-git clone https://github.com/Sai-Prathik-Reddy/M7Volume.git
-cd M7Volume
+git clone https://github.com/Sai-Prathik-Reddy/SamsungMonitor.git
+cd SamsungMonitor
 chmod +x build.sh
 ./build.sh --install
 ```
 
-This compiles `M7Volume.app` natively for your Mac, installs it into `/Applications/M7Volume.app`, and launches it into your menu bar.
+This compiles `SamsungMonitor.app` natively for your Mac, installs it into `/Applications/SamsungMonitor.app`, and launches it into your menu bar.
 
 ---
 
@@ -55,44 +56,46 @@ This compiles `M7Volume.app` natively for your Mac, installs it into `/Applicati
 
 1. **Grant Accessibility Permission (for Mac Keyboard Volume Keys):**
    - Click the **speaker icon** in your top menu bar → click **⚠ Grant Accessibility Permission...**
-   - In **System Settings → Privacy & Security → Accessibility** (or **Device Control and Data Access** on newer macOS), toggle **M7Volume** **ON**.
-   - *(Optional: If you prefer not to grant Accessibility permission, the floating Remote UI and menu bar buttons still work without it.)*
+   - In **System Settings → Privacy & Security → Accessibility** (or **Device Control and Data Access** on newer macOS), toggle **Samsung Monitor** **ON**.
+   - *(Optional: If you prefer not to grant Accessibility permission, the Desktop Remote Widget and menu bar buttons still work without it.)*
 
 2. **Pair with Your Samsung Display (One-Time):**
    - Click the **speaker icon** → **Setup & Advanced → Auto-Discover Samsung Display...**
    - *(Or select **Set Monitor IP...** using the IP shown on your display under `Settings → General → Network → Network Status`.)*
-   - When your Samsung screen shows **"M7Volume wants to connect"**, press **Allow** once using your physical Samsung remote.
+   - When your Samsung screen shows **"SamsungMonitor wants to connect"**, press **Allow** once using your physical Samsung remote.
    - Your pairing token is saved locally—you won't be asked again.
 
-3. *(Recommended)* Enable **Launch at Login** from the menu bar dropdown so M7Volume runs quietly in the background whenever you plug in your monitor.
+3. **Place the Remote Widget on Your Desktop:**
+   - Click the **speaker icon** → **Desktop Remote Widget** (`⌘W`), then drag the frosted-glass remote anywhere on your Desktop. It remembers its position and reappears automatically on launch.
+   - *(Recommended)* Enable **Launch at Login** from the menu bar dropdown.
 
 ---
 
 ## Security & Privacy
 
-M7Volume is designed to be minimal, transparent, and strictly local:
+Samsung Monitor is minimal, transparent, and strictly local:
 
-- **No Open Inbound Ports:** M7Volume never opens a listening server or inbound TCP port on your Mac. All communication is strictly outbound to your display on your local LAN.
-- **Private LAN Only:** Enforces RFC1918 / link-local IPv4 validation (`10.x.x.x`, `172.16–31.x.x`, `192.168.x.x`, `169.254.x.x`)—it will never connect to or send tokens to public internet addresses.
-- **Scoped Self-Signed TLS:** Samsung's local WebSocket (`wss://<ip>:8002`) uses a self-signed certificate. M7Volume restricts self-signed certificate acceptance **strictly to your configured private LAN monitor IP** and rejects all other hosts.
+- **No Open Inbound Ports:** Never opens a listening server or inbound TCP port on your Mac. All communication is strictly outbound on your local LAN.
+- **Private LAN Only:** Enforces RFC1918 / link-local IPv4 validation (`10.x.x.x`, `172.16–31.x.x`, `192.168.x.x`, `169.254.x.x`)—never connects to or sends tokens to public internet addresses.
+- **Scoped Self-Signed TLS:** Samsung's local WebSocket (`wss://<ip>:8002`) uses a self-signed certificate. Samsung Monitor restricts self-signed certificate acceptance **strictly to your configured private LAN display IP** and rejects all other hosts.
 - **Minimal Accessibility Scope:** The `CGEvent` tap only listens to system media-key events (`NX_SYSDEFINED` for Volume Up, Volume Down, and Mute). It never monitors regular typing, never reads screen content, and never collects analytics or telemetry.
-- **100% Open Source:** All logic is in 5 small Swift files under `Sources/`—easy to audit in minutes.
+- **100% Open Source:** All logic is in 5 small Swift files under `Sources/`.
 
 ---
 
 ## Troubleshooting
 
-- **Monitor not found during Auto-Discover:** Ensure your Mac and Samsung display are on the same Wi-Fi/router (not Guest Wi-Fi with AP/Client Isolation, and not blocked by a full-tunnel VPN). You can always enter the IP manually via **Setup & Advanced → Set Monitor IP...**.
-- **Volume keys don't respond after rebuilding from source:** Because locally built apps use ad-hoc signing, macOS may hold onto the previous build's Accessibility entry. Run `tccutil reset Accessibility com.local.M7Volume` and toggle **M7Volume** back on in System Settings (note: `./build.sh --install` does this automatically).
-- **Wake-on-LAN doesn't wake the monitor:** Make sure **Power On with Mobile** / **IP Remote** is enabled in your Samsung display's `Settings → General → Network → Expert Settings`.
+- **Display not found during Auto-Discover:** Ensure your Mac and Samsung display are on the same Wi-Fi/router (not Guest Wi-Fi with AP/Client Isolation, and not blocked by a full-tunnel VPN). You can always enter the IP manually via **Setup & Advanced → Set Monitor IP...**.
+- **Volume keys don't respond after rebuilding from source:** Locally built apps use ad-hoc signing, so macOS may hold onto the previous build's Accessibility entry. Run `tccutil reset Accessibility com.local.SamsungMonitor` and toggle **Samsung Monitor** back on in System Settings (`./build.sh --install` handles this automatically).
+- **Wake-on-LAN doesn't wake the display:** Ensure **Power On with Mobile** / **IP Remote** is enabled in your Samsung display's `Settings → General → Network → Expert Settings`.
 
 ---
 
 ## Uninstall
 
-Click the menu bar icon → **Setup & Advanced → Uninstall M7Volume...**
+Click the menu bar icon → **Setup & Advanced → Uninstall Samsung Monitor...**
 
-This cleanly disables Launch at Login, clears saved preferences and Accessibility permissions, moves `/Applications/M7Volume.app` to the Trash, and quits.
+This cleanly disables Launch at Login, clears saved preferences and Accessibility permissions, moves `/Applications/SamsungMonitor.app` to the Trash, and quits.
 
 ---
 

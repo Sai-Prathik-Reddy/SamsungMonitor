@@ -5,27 +5,27 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>M7Volume</string>
+    <string>SamsungMonitor</string>
     <key>CFBundleIdentifier</key>
-    <string>com.local.M7Volume</string>
+    <string>com.local.SamsungMonitor</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>M7Volume</string>
+    <string>Samsung Monitor</string>
     <key>CFBundleDisplayName</key>
-    <string>M7Volume</string>
+    <string>Samsung Monitor</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.1</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>M7Volume connects to your Samsung M7 Smart Monitor over your local network to control its volume.</string>
+    <string>Samsung Monitor connects to your Samsung Smart Monitor or TV over your local Wi-Fi network to control volume and remote functions.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>

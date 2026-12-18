@@ -1,11 +1,16 @@
 import AppKit
 import SwiftUI
 
+enum RemotePlacementMode: String {
+    case desktopWidget
+    case floating
+}
+
 final class RemoteStateModel: ObservableObject {
-    @Published var connectionLabel: String = "Disconnected"
+    @Published var connectionLabel: String = "Samsung Monitor"
     @Published var isConnected: Bool = false
     @Published var isConnecting: Bool = false
-    @Published var isPinnedOnTop: Bool = true
+    @Published var placementMode: RemotePlacementMode = .desktopWidget
     @Published var canWake: Bool = false
     @Published var lastActionText: String = ""
 
@@ -17,7 +22,7 @@ final class RemoteStateModel: ObservableObject {
         case .connected(let name):
             self.isConnected = true
             self.isConnecting = false
-            self.connectionLabel = SamsungM7Client.shortRemoteName(from: name)
+            self.connectionLabel = SamsungDisplayClient.shortRemoteName(from: name)
         case .connecting:
             self.isConnected = false
             self.isConnecting = true
@@ -74,11 +79,11 @@ struct SamsungRemoteView: View {
     let sendVolume: (String, String) -> Void
     let onWake: () -> Void
     let onReconnect: () -> Void
-    let onTogglePin: (Bool) -> Void
+    let onToggleMode: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
-            // Header: Status + Pin + Wake + Power
+            // Header: Status + Desktop/Float Mode + Wake + Power
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
                     Circle()
@@ -92,22 +97,23 @@ struct SamsungRemoteView: View {
                 .onTapGesture {
                     onReconnect()
                 }
-                .help("Click to reconnect")
+                .help("Click to reconnect (drag anywhere on widget to move)")
 
                 Spacer()
 
-                // Pin on top toggle
+                // Toggle between Desktop Widget & Floating on Top
                 Button(action: {
-                    model.isPinnedOnTop.toggle()
-                    onTogglePin(model.isPinnedOnTop)
+                    onToggleMode()
                 }) {
-                    Image(systemName: model.isPinnedOnTop ? "pin.fill" : "pin")
+                    Image(systemName: model.placementMode == .desktopWidget ? "menubar.dock.rectangle" : "pin.fill")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(model.isPinnedOnTop ? .accentColor : .secondary)
+                        .foregroundColor(model.placementMode == .floating ? .accentColor : .secondary)
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(RemoteButtonStyle(cornerRadius: 8))
-                .help(model.isPinnedOnTop ? "Pinned on top (click to unpin)" : "Pin window on top")
+                .help(model.placementMode == .desktopWidget
+                      ? "Desktop Widget mode (click to float above windows)"
+                      : "Floating above windows (click to pin to Desktop)")
 
                 // Wake (WoL)
                 Button(action: {
@@ -150,20 +156,15 @@ struct SamsungRemoteView: View {
                     )
                     .frame(width: 158, height: 158)
 
-                // Up
                 dpadArrow("chevron.up", key: "KEY_UP", label: "Up")
                     .offset(y: -54)
-                // Down
                 dpadArrow("chevron.down", key: "KEY_DOWN", label: "Down")
                     .offset(y: 54)
-                // Left
                 dpadArrow("chevron.left", key: "KEY_LEFT", label: "Left")
                     .offset(x: -54)
-                // Right
                 dpadArrow("chevron.right", key: "KEY_RIGHT", label: "Right")
                     .offset(x: 54)
 
-                // Center OK button
                 Button(action: { sendKey("KEY_ENTER", "OK") }) {
                     Text("OK")
                         .font(.system(size: 13, weight: .bold))
@@ -190,7 +191,6 @@ struct SamsungRemoteView: View {
 
             // Volume Rocker + Media Controls
             HStack(spacing: 12) {
-                // Volume Pill
                 VStack(spacing: 0) {
                     Button(action: { sendVolume("KEY_VOLUP", "Vol +") }) {
                         Image(systemName: "plus")
@@ -227,7 +227,6 @@ struct SamsungRemoteView: View {
                         )
                 )
 
-                // Media Playback + Channel Pill
                 VStack(spacing: 8) {
                     HStack(spacing: 6) {
                         Button(action: { sendKey("KEY_REWIND", "Rewind") }) {
@@ -276,8 +275,9 @@ struct SamsungRemoteView: View {
                         .buttonStyle(RemoteButtonStyle(cornerRadius: 9))
                     }
 
-                    // Action feedback footer
-                    Text(model.lastActionText.isEmpty ? "Arrow keys, Enter & Esc work here" : model.lastActionText)
+                    Text(model.lastActionText.isEmpty
+                         ? (model.placementMode == .desktopWidget ? "Desktop Widget • Drag to move" : "Arrows, Enter & Esc work here")
+                         : model.lastActionText)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(model.lastActionText.isEmpty ? .secondary : .accentColor)
                         .lineLimit(1)
@@ -289,7 +289,11 @@ struct SamsungRemoteView: View {
         .frame(width: 248)
         .background(
             VisualEffectBlur()
-                .ignoresSafeArea()
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
         )
         .preferredColorScheme(.dark)
     }
@@ -337,7 +341,7 @@ struct VisualEffectBlur: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
-/// Floating remote panel that also supports keyboard navigation (Arrows, Enter, Esc, Space) when focused.
+/// Borderless frosted-glass panel supporting both Desktop Widget mode and Floating mode, plus keyboard navigation.
 final class RemotePanel: NSPanel {
     var onKeyDown: ((NSEvent) -> Bool)?
 
@@ -356,36 +360,110 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
     private var panel: RemotePanel?
     let stateModel = RemoteStateModel()
 
+    private let modeKey = "SamsungMonitor.RemoteMode"
+    private let visibleKey = "SamsungMonitor.DesktopWidgetEnabled"
+    private let originXKey = "SamsungMonitor.WidgetX"
+    private let originYKey = "SamsungMonitor.WidgetY"
+
     var onSendKey: ((String) -> Void)?
     var onSendVolume: ((String) -> Void)?
     var onWake: (() -> Void)?
     var onReconnect: (() -> Void)?
     var onVisibilityChanged: ((Bool) -> Void)?
 
+    override init() {
+        super.init()
+        if let raw = UserDefaults.standard.string(forKey: modeKey),
+           let saved = RemotePlacementMode(rawValue: raw) {
+            stateModel.placementMode = saved
+        }
+    }
+
     var isVisible: Bool {
         panel?.isVisible ?? false
     }
 
-    func toggle() {
-        if isVisible {
-            panel?.orderOut(nil)
-            onVisibilityChanged?(false)
-        } else {
-            show()
+    var desktopWidgetEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: visibleKey) }
+        set { UserDefaults.standard.set(newValue, forKey: visibleKey) }
+    }
+
+    func restoreIfEnabled() {
+        if desktopWidgetEnabled {
+            show(mode: .desktopWidget, activate: false)
         }
     }
 
-    func show() {
+    func toggleDesktopWidget() {
+        if isVisible && stateModel.placementMode == .desktopWidget {
+            hide()
+            desktopWidgetEnabled = false
+        } else {
+            desktopWidgetEnabled = true
+            show(mode: .desktopWidget, activate: false)
+        }
+    }
+
+    func toggleFloatingRemote() {
+        if isVisible && stateModel.placementMode == .floating {
+            if desktopWidgetEnabled {
+                // Return cleanly back to Desktop Widget if user keeps the widget enabled
+                applyPlacementMode(.desktopWidget)
+            } else {
+                hide()
+            }
+        } else {
+            show(mode: .floating, activate: true)
+        }
+    }
+
+    func show(mode: RemotePlacementMode, activate: Bool) {
         if panel == nil {
             createPanel()
         }
-        NSApp.activate(ignoringOtherApps: true)
-        panel?.makeKeyAndOrderFront(nil)
+        applyPlacementMode(mode)
+        if activate {
+            NSApp.activate(ignoringOtherApps: true)
+            panel?.makeKeyAndOrderFront(nil)
+        } else {
+            panel?.orderFrontRegardless()
+        }
         onVisibilityChanged?(true)
+    }
+
+    func hide() {
+        panel?.orderOut(nil)
+        onVisibilityChanged?(false)
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        guard let origin = panel?.frame.origin else { return }
+        UserDefaults.standard.set(Double(origin.x), forKey: originXKey)
+        UserDefaults.standard.set(Double(origin.y), forKey: originYKey)
     }
 
     func windowWillClose(_ notification: Notification) {
         onVisibilityChanged?(false)
+    }
+
+    private func applyPlacementMode(_ mode: RemotePlacementMode) {
+        stateModel.placementMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: modeKey)
+        guard let panel = panel else { return }
+
+        switch mode {
+        case .desktopWidget:
+            // Pin just above Desktop icons, beneath all normal app windows — just like macOS Desktop Widgets
+            let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow)) + 1
+            panel.level = NSWindow.Level(rawValue: desktopLevel)
+            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            panel.hidesOnDeactivate = false
+            desktopWidgetEnabled = true
+        case .floating:
+            panel.level = .floating
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            panel.hidesOnDeactivate = false
+        }
     }
 
     private func createPanel() {
@@ -405,57 +483,61 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
             onReconnect: { [weak self] in
                 self?.onReconnect?()
             },
-            onTogglePin: { [weak self] pinned in
-                self?.panel?.level = pinned ? .floating : .normal
+            onToggleMode: { [weak self] in
+                guard let self = self else { return }
+                let next: RemotePlacementMode = (self.stateModel.placementMode == .desktopWidget) ? .floating : .desktopWidget
+                self.applyPlacementMode(next)
+                if next == .floating {
+                    NSApp.activate(ignoringOtherApps: true)
+                    self.panel?.makeKeyAndOrderFront(nil)
+                }
+                self.stateModel.flashAction(next == .desktopWidget ? "Pinned to Desktop" : "Floating on Top")
             }
         )
 
         let hosting = NSHostingController(rootView: contentView)
         let panel = RemotePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 248, height: 430),
-            styleMask: [.titled, .closable, .fullSizeContentView, .utilityWindow],
+            contentRect: NSRect(x: 0, y: 0, width: 248, height: 422),
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-        panel.title = "Samsung M7 Remote"
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.isReleasedWhenClosed = false
-        panel.level = stateModel.isPinnedOnTop ? .floating : .normal
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentViewController = hosting
         panel.delegate = self
 
-        // Keyboard shortcuts when the Remote window is focused
         panel.onKeyDown = { [weak self] event in
             guard let self = self else { return false }
             switch event.keyCode {
-            case 126: // Up arrow
+            case 126:
                 self.stateModel.flashAction("Up")
                 self.onSendKey?("KEY_UP")
                 return true
-            case 125: // Down arrow
+            case 125:
                 self.stateModel.flashAction("Down")
                 self.onSendKey?("KEY_DOWN")
                 return true
-            case 123: // Left arrow
+            case 123:
                 self.stateModel.flashAction("Left")
                 self.onSendKey?("KEY_LEFT")
                 return true
-            case 124: // Right arrow
+            case 124:
                 self.stateModel.flashAction("Right")
                 self.onSendKey?("KEY_RIGHT")
                 return true
-            case 36, 76: // Return / Enter
+            case 36, 76:
                 self.stateModel.flashAction("OK")
                 self.onSendKey?("KEY_ENTER")
                 return true
-            case 53, 51: // Esc / Delete -> Back
+            case 53, 51:
                 self.stateModel.flashAction("Back")
                 self.onSendKey?("KEY_RETURN")
                 return true
-            case 49: // Space -> Play/Pause
+            case 49:
                 self.stateModel.flashAction("Play/Pause")
                 self.onSendKey?("KEY_PLAY_PAUSE")
                 return true
@@ -464,11 +546,16 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
             }
         }
 
-        // Position near top-right of main screen (under the menu bar)
-        if let screen = NSScreen.main {
+        // Restore saved position or place neatly in top-right of Desktop
+        if UserDefaults.standard.object(forKey: originXKey) != nil,
+           UserDefaults.standard.object(forKey: originYKey) != nil {
+            let x = UserDefaults.standard.double(forKey: originXKey)
+            let y = UserDefaults.standard.double(forKey: originYKey)
+            panel.setFrameOrigin(NSPoint(x: x, y: y))
+        } else if let screen = NSScreen.main {
             let visible = screen.visibleFrame
-            let x = visible.maxX - 270
-            let y = visible.maxY - 460
+            let x = visible.maxX - 272
+            let y = visible.maxY - 450
             panel.setFrameOrigin(NSPoint(x: x, y: y))
         } else {
             panel.center()
