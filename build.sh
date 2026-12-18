@@ -35,9 +35,13 @@ cp "$SCRIPT_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 echo "Compiling native macOS WidgetKit extension ($WIDGET_NAME.appex)..."
 swiftc -O \
     -parse-as-library \
-    -target "${ARCH}-apple-macosx13.0" \
+    -application-extension \
+    -target "${ARCH}-apple-macosx14.0" \
+    -Xlinker -e -Xlinker _NSExtensionMain \
     -framework WidgetKit \
     -framework SwiftUI \
+    -framework AppKit \
+    -framework Foundation \
     "$SCRIPT_DIR/Widget/SamsungMonitorWidget.swift" \
     -o "$WIDGET_BUNDLE/Contents/MacOS/$WIDGET_NAME"
 

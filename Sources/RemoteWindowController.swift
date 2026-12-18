@@ -102,19 +102,17 @@ struct SamsungRemoteView: View {
 
                 Spacer()
 
-                // Toggle between Desktop Widget & Floating on Top
+                // Close floating remote
                 Button(action: {
                     onToggleMode()
                 }) {
-                    Image(systemName: model.placementMode == .desktopWidget ? "menubar.dock.rectangle" : "pin.fill")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(model.placementMode == .floating ? .accentColor : .secondary)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.secondary)
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(RemoteButtonStyle(cornerRadius: 8))
-                .help(model.placementMode == .desktopWidget
-                      ? "Desktop Widget mode (click to float above windows)"
-                      : "Floating above windows (click to pin to Desktop)")
+                .help("Close Remote")
 
                 // Wake (WoL)
                 Button(action: {
@@ -283,9 +281,7 @@ struct SamsungRemoteView: View {
                         .buttonStyle(RemoteButtonStyle(cornerRadius: 9))
                     }
 
-                    Text(model.lastActionText.isEmpty
-                         ? (model.placementMode == .desktopWidget ? "Desktop Widget • Drag to move" : "Arrows, Enter & Esc work here")
-                         : model.lastActionText)
+                    Text(model.lastActionText.isEmpty ? "Arrows, Enter & Esc work here" : model.lastActionText)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(model.lastActionText.isEmpty ? .secondary : .accentColor)
                         .lineLimit(1)
@@ -509,14 +505,7 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
                 self?.onReconnect?()
             },
             onToggleMode: { [weak self] in
-                guard let self = self else { return }
-                let next: RemotePlacementMode = (self.stateModel.placementMode == .desktopWidget) ? .floating : .desktopWidget
-                self.applyPlacementMode(next)
-                if next == .floating {
-                    NSApp.activate(ignoringOtherApps: true)
-                    self.panel?.makeKeyAndOrderFront(nil)
-                }
-                self.stateModel.flashAction(next == .desktopWidget ? "Pinned to Desktop" : "Floating on Top")
+                self?.hide()
             }
         )
 

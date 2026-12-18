@@ -190,8 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             object: nil
         )
 
-        // Restore Desktop Remote Widget if user placed it on their Desktop
-        remoteController.restoreIfEnabled()
+        // Restore connection state
         syncConnectionToHardwareState()
     }
 
@@ -393,20 +392,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // 3. Desktop Remote Widget & Floating Remote
+        // 3. Open Floating TV Remote + Quick volume controls
         let hasIP = !client.monitorIP.isEmpty
-        let desktopWidgetItem = NSMenuItem(
-            title: "Desktop Remote Widget",
-            action: #selector(toggleDesktopWidget),
-            keyEquivalent: "w"
-        )
-        desktopWidgetItem.target = self
-        desktopWidgetItem.state = (remoteController.isVisible && remoteController.stateModel.placementMode == .desktopWidget) ? .on : .off
-        menu.addItem(desktopWidgetItem)
-
-        let floatingTitle = (remoteController.isVisible && remoteController.stateModel.placementMode == .floating)
-            ? "Hide Floating Remote"
-            : "Open Floating Remote..."
+        let floatingTitle = remoteController.isVisible
+            ? "Hide TV Remote"
+            : "Open TV Remote..."
         let floatingItem = NSMenuItem(title: floatingTitle, action: #selector(toggleFloatingRemote), keyEquivalent: "r")
         floatingItem.target = self
         menu.addItem(floatingItem)
@@ -587,12 +577,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Actions
 
-    @objc private func toggleDesktopWidget() {
-        remoteController.toggleDesktopWidget()
-    }
-
     @objc private func toggleFloatingRemote() {
-        remoteController.toggleFloatingRemote()
+        if remoteController.isVisible {
+            remoteController.hide()
+        } else {
+            remoteController.show(mode: .floating, activate: true)
+        }
     }
 
     @objc private func sendVolUp() { client.sendKey("KEY_VOLUP", repeatCount: volumeStep) }
