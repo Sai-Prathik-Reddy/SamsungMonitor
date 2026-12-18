@@ -24,6 +24,17 @@
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.local.SamsungMonitor</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>samsungmonitor</string>
+            </array>
+        </dict>
+    </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Samsung Monitor connects to your Samsung Smart Monitor or TV over your local Wi-Fi network to control volume and remote functions.</string>
     <key>NSAppTransportSecurity</key>

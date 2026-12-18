@@ -2,14 +2,17 @@
 set -euo pipefail
 
 APP_NAME="SamsungMonitor"
+WIDGET_NAME="SamsungMonitorWidget"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$SCRIPT_DIR/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
+WIDGET_BUNDLE="$APP_BUNDLE/Contents/PlugIns/$WIDGET_NAME.appex"
 ARCH="$(uname -m)"
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
+mkdir -p "$WIDGET_BUNDLE/Contents/MacOS"
 
 echo "Compiling $APP_NAME for $ARCH (macOS 13+)..."
 swiftc -O \
@@ -29,8 +32,20 @@ swiftc -O \
 
 cp "$SCRIPT_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 
-echo "Signing $APP_NAME.app (ad-hoc)..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+echo "Compiling native macOS WidgetKit extension ($WIDGET_NAME.appex)..."
+swiftc -O \
+    -parse-as-library \
+    -target "${ARCH}-apple-macosx13.0" \
+    -framework WidgetKit \
+    -framework SwiftUI \
+    "$SCRIPT_DIR/Widget/SamsungMonitorWidget.swift" \
+    -o "$WIDGET_BUNDLE/Contents/MacOS/$WIDGET_NAME"
+
+cp "$SCRIPT_DIR/Widget/Info.plist" "$WIDGET_BUNDLE/Contents/Info.plist"
+
+echo "Signing widget extension and app bundle (ad-hoc)..."
+codesign --force --sign - --entitlements "$SCRIPT_DIR/Widget/Widget.entitlements" "$WIDGET_BUNDLE"
+codesign --force --sign - "$APP_BUNDLE"
 
 echo "Built: $APP_BUNDLE"
 du -sh "$APP_BUNDLE"
@@ -41,7 +56,9 @@ if [[ "${1:-}" == "--install" ]]; then
     rm -rf "/Applications/$APP_NAME.app"
     ditto "$APP_BUNDLE" "/Applications/$APP_NAME.app"
     tccutil reset Accessibility com.local.SamsungMonitor >/dev/null 2>&1 || true
+    echo "Registering native macOS WidgetKit extension..."
+    pluginkit -a "/Applications/$APP_NAME.app/Contents/PlugIns/$WIDGET_NAME.appex" || true
     echo "Launching $APP_NAME..."
     open "/Applications/$APP_NAME.app"
-    echo "Done! Click the speaker icon in your menu bar to finish setup."
+    echo "Done! Add the widget via right-click Desktop → Edit Widgets → Samsung Monitor."
 fi

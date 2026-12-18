@@ -77,6 +77,7 @@ struct SamsungRemoteView: View {
     @ObservedObject var model: RemoteStateModel
     let sendKey: (String, String) -> Void
     let sendVolume: (String, String) -> Void
+    let launchApp: (SamsungStreamingApp) -> Void
     let onWake: () -> Void
     let onReconnect: () -> Void
     let onToggleMode: () -> Void
@@ -140,11 +141,18 @@ struct SamsungRemoteView: View {
                 .help("Power / Standby")
             }
 
-            // Direct Input Row: HDMI 1 | HDMI 2 | Source
+            // Direct Input Row: HDMI 1 | HDMI 2
             HStack(spacing: 8) {
                 inputButton(title: "HDMI 1", key: "KEY_HDMI1")
                 inputButton(title: "HDMI 2", key: "KEY_HDMI2")
-                inputButton(title: "Source", key: "KEY_SOURCE")
+            }
+
+            // Streaming Apps Row: Netflix | YouTube | Prime | Hotstar
+            HStack(spacing: 6) {
+                appButton(.netflix, tint: Color.red.opacity(0.32))
+                appButton(.youtube, tint: Color.red.opacity(0.22))
+                appButton(.prime, tint: Color.cyan.opacity(0.25))
+                appButton(.hotstar, tint: Color.blue.opacity(0.30))
             }
 
             // Circular D-Pad Navigation
@@ -307,6 +315,18 @@ struct SamsungRemoteView: View {
         .buttonStyle(RemoteButtonStyle(cornerRadius: 8))
     }
 
+    private func appButton(_ app: SamsungStreamingApp, tint: Color) -> some View {
+        Button(action: { launchApp(app) }) {
+            Text(app.displayName)
+                .font(.system(size: 10, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 28)
+        }
+        .buttonStyle(RemoteButtonStyle(fill: tint, activeFill: tint.opacity(1.6), cornerRadius: 8))
+        .help("Launch \(app.displayName)")
+    }
+
     private func iconButton(_ systemName: String, key: String, label: String) -> some View {
         Button(action: { sendKey(key, label) }) {
             Image(systemName: systemName)
@@ -367,6 +387,7 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
 
     var onSendKey: ((String) -> Void)?
     var onSendVolume: ((String) -> Void)?
+    var onLaunchApp: ((SamsungStreamingApp) -> Void)?
     var onWake: (() -> Void)?
     var onReconnect: (() -> Void)?
     var onVisibilityChanged: ((Bool) -> Void)?
@@ -477,6 +498,10 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
                 self?.stateModel.flashAction(label)
                 self?.onSendVolume?(key)
             },
+            launchApp: { [weak self] app in
+                self?.stateModel.flashAction("Opening \(app.displayName)")
+                self?.onLaunchApp?(app)
+            },
             onWake: { [weak self] in
                 self?.onWake?()
             },
@@ -497,7 +522,7 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
 
         let hosting = NSHostingController(rootView: contentView)
         let panel = RemotePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 248, height: 422),
+            contentRect: NSRect(x: 0, y: 0, width: 248, height: 462),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false

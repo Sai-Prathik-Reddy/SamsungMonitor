@@ -145,6 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self = self else { return }
             self.client.sendKey(key, repeatCount: self.volumeStep)
         }
+        remoteController.onLaunchApp = { [weak self] app in
+            self?.client.launchApp(app)
+        }
         remoteController.onWake = { [weak self] in
             _ = self?.client.sendWakeOnLAN()
         }
@@ -190,6 +193,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Restore Desktop Remote Widget if user placed it on their Desktop
         remoteController.restoreIfEnabled()
         syncConnectionToHardwareState()
+    }
+
+    // MARK: - Custom URL Scheme Handler (for Native macOS WidgetKit Buttons)
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let allowedKeys: Set<String> = [
+            "KEY_VOLUP", "KEY_VOLDOWN", "KEY_MUTE", "KEY_POWER",
+            "KEY_HDMI1", "KEY_HDMI2", "KEY_HOME", "KEY_RETURN",
+            "KEY_PLAY_PAUSE", "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_ENTER"
+        ]
+
+        for url in urls {
+            guard url.scheme == "samsungmonitor",
+                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+                continue
+            }
+
+            let action = url.host ?? ""
+            let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).compactMap { item in
+                item.value.map { (item.name, $0) }
+            })
+
+            switch action {
+            case "key":
+                if let code = query["code"], allowedKeys.contains(code) {
+                    if code == "KEY_VOLUP" || code == "KEY_VOLDOWN" {
+                        client.sendKey(code, repeatCount: volumeStep)
+                    } else {
+                        client.sendKey(code)
+                    }
+                }
+            case "app":
+                if let name = query["name"], let app = SamsungStreamingApp(rawValue: name.lowercased()) {
+                    client.launchApp(app)
+                }
+            case "wake":
+                _ = client.sendWakeOnLAN()
+            case "open-remote":
+                remoteController.show(mode: .floating, activate: true)
+            default:
+                break
+            }
+        }
     }
 
     private func setupStatusBarInteraction() {
@@ -393,10 +439,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hdmi2Item.isEnabled = hasIP
         remoteMenu.addItem(hdmi2Item)
 
-        let sourceItem = NSMenuItem(title: "Source Menu", action: #selector(sendSource), keyEquivalent: "")
-        sourceItem.target = self
-        sourceItem.isEnabled = hasIP
-        remoteMenu.addItem(sourceItem)
+        remoteMenu.addItem(.separator())
+
+        let netflixItem = NSMenuItem(title: "Launch Netflix", action: #selector(launchNetflix), keyEquivalent: "")
+        netflixItem.target = self
+        netflixItem.isEnabled = hasIP
+        remoteMenu.addItem(netflixItem)
+
+        let youtubeItem = NSMenuItem(title: "Launch YouTube", action: #selector(launchYouTube), keyEquivalent: "")
+        youtubeItem.target = self
+        youtubeItem.isEnabled = hasIP
+        remoteMenu.addItem(youtubeItem)
+
+        let primeItem = NSMenuItem(title: "Launch Prime Video", action: #selector(launchPrime), keyEquivalent: "")
+        primeItem.target = self
+        primeItem.isEnabled = hasIP
+        remoteMenu.addItem(primeItem)
+
+        let hotstarItem = NSMenuItem(title: "Launch Hotstar", action: #selector(launchHotstar), keyEquivalent: "")
+        hotstarItem.target = self
+        hotstarItem.isEnabled = hasIP
+        remoteMenu.addItem(hotstarItem)
 
         remoteMenu.addItem(.separator())
 
@@ -539,7 +602,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func sendWake() { _ = client.sendWakeOnLAN() }
     @objc private func sendHDMI1() { client.sendKey("KEY_HDMI1") }
     @objc private func sendHDMI2() { client.sendKey("KEY_HDMI2") }
-    @objc private func sendSource() { client.sendKey("KEY_SOURCE") }
+    @objc private func launchNetflix() { client.launchApp(.netflix) }
+    @objc private func launchYouTube() { client.launchApp(.youtube) }
+    @objc private func launchPrime() { client.launchApp(.prime) }
+    @objc private func launchHotstar() { client.launchApp(.hotstar) }
     @objc private func sendHome() { client.sendKey("KEY_HOME") }
     @objc private func sendBack() { client.sendKey("KEY_RETURN") }
 

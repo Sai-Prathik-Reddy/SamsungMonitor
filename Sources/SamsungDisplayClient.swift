@@ -1,6 +1,36 @@
 import Foundation
 import Darwin
 
+enum SamsungStreamingApp: String, CaseIterable {
+    case netflix
+    case youtube
+    case prime
+    case hotstar
+
+    var displayName: String {
+        switch self {
+        case .netflix: return "Netflix"
+        case .youtube: return "YouTube"
+        case .prime: return "Prime"
+        case .hotstar: return "Hotstar"
+        }
+    }
+
+    /// Samsung Tizen App IDs (newest 2020+ IDs first, with legacy/package fallbacks)
+    var candidateAppIds: [String] {
+        switch self {
+        case .netflix:
+            return ["3201907018807", "11101200001", "org.tizen.netflixapp"]
+        case .youtube:
+            return ["111299001912", "9Ur5IzDKqV.TizenYouTube"]
+        case .prime:
+            return ["3201910019365", "3201512006785", "org.tizen.primevideo"]
+        case .hotstar:
+            return ["3202204027038", "3202009021709", "3201901017640", "MCmYXNxgcu.DisneyPlus"]
+        }
+    }
+}
+
 enum SamsungConnectionState: Equatable {
     case unconfigured
     case connecting
@@ -318,6 +348,70 @@ final class SamsungDisplayClient: NSObject, URLSessionDelegate, URLSessionWebSoc
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(idx) * 0.05) { [weak self] in
                 self?.sendKeyImmediate(key)
             }
+        }
+    }
+
+    // MARK: - Launch Streaming Apps (Netflix, YouTube, Prime, Hotstar)
+
+    func launchApp(_ app: SamsungStreamingApp) {
+        let ip = monitorIP
+        guard !ip.isEmpty, SamsungDisplayClient.isPrivateLocalIPv4(ip) else { return }
+        tryLaunchAppREST(ip: ip, candidates: app.candidateAppIds, index: 0)
+    }
+
+    private func tryLaunchAppREST(ip: String, candidates: [String], index: Int) {
+        guard index < candidates.count else {
+            // Fallback: try launching primary app ID via WebSocket
+            if let primary = candidates.first {
+                sendWebSocketAppLaunch(appId: primary)
+            }
+            return
+        }
+
+        let appId = candidates[index]
+        guard let url = URL(string: "http://\(ip):8001/api/v2/applications/\(appId)") else {
+            tryLaunchAppREST(ip: ip, candidates: candidates, index: index + 1)
+            return
+        }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 2.5
+
+        session.dataTask(with: req) { [weak self] _, response, error in
+            if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode), error == nil {
+                return
+            }
+            // Try next candidate ID
+            self?.tryLaunchAppREST(ip: ip, candidates: candidates, index: index + 1)
+        }.resume()
+    }
+
+    private func sendWebSocketAppLaunch(appId: String) {
+        let payload: [String: Any] = [
+            "method": "ms.channel.emit",
+            "params": [
+                "event": "ed.apps.launch",
+                "to": "host",
+                "data": [
+                    "appId": appId,
+                    "action_type": "DEEP_LINK"
+                ]
+            ]
+        ]
+
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let text = String(data: data, encoding: .utf8) else {
+            return
+        }
+
+        if !isSocketReady || webSocketTask == nil {
+            connect(allowAutoRediscover: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.webSocketTask?.send(.string(text)) { _ in }
+            }
+        } else {
+            webSocketTask?.send(.string(text)) { _ in }
         }
     }
 

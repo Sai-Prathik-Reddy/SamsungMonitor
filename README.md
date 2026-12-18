@@ -14,12 +14,14 @@ macOS disables native volume control over HDMI, and Samsung Smart Monitors (runn
 
 ## Features
 
-- **Placeable Desktop Remote Widget (Works Without HDMI):**
-  - Pin a sleek frosted-glass Samsung Remote directly onto your **macOS Desktop** (`Desktop Remote Widget` / `⌘W`)—sits cleanly on your wallpaper behind open app windows, stays across Spaces, and remembers its exact dragged position across restarts.
-  - Switch in 1 click between **Desktop Widget** mode and **Floating on Top** (`⌘R`).
-  - Direct **HDMI 1**, **HDMI 2**, and **Source** buttons.
-  - Circular **D-Pad** (Up / Down / Left / Right / OK) + **Mac keyboard navigation** (Arrow keys, Enter, Esc/Delete for Back, Space for Play/Pause) when clicked.
-  - **Power**, **Wake (Wake-on-LAN)**, **Smart Hub (Home)**, **Settings**, **Exit**, **Volume Rocker (`+` / Mute / `−`)**, **Rewind / Play-Pause / Forward**, and **CH +/−**.
+- **Native macOS Desktop & Notification Center Widget (WidgetKit):**
+  - Appears right in macOS's native **Edit Widgets** gallery alongside Calendar and Weather—drag and place it anywhere on your Desktop or Notification Center in **Medium** or **Large** size!
+  - Works over Wi-Fi even when HDMI is unplugged.
+  - Includes **HDMI 1**, **HDMI 2**, **Netflix**, **YouTube**, **Prime**, **Hotstar**, **Volume (`+` / Mute / `−`)**, **Power**, **Wake**, and (in Large size) a full **D-Pad + Back / Home / Play-Pause**.
+- **Floating / Desktop Remote UI:**
+  - Open anytime from the menu bar (`Open Floating Remote...` / `⌘R` or `Desktop Remote Widget` / `⌘W`).
+  - Direct **HDMI 1** & **HDMI 2** switching and 1-click **Netflix**, **YouTube**, **Prime**, and **Hotstar** app launchers.
+  - Circular **D-Pad** (Up / Down / Left / Right / OK) + **Mac keyboard navigation** (Arrow keys, Enter, Esc/Delete for Back, Space for Play/Pause).
 - **Native Mac Volume Keys:** Intercepts `Volume Up`, `Volume Down`, and `Mute` keys and suppresses macOS's blocked (🚫) volume overlay.
 - **Smart HDMI Audio Detection:** Automatically activates when HDMI / Samsung audio is selected, and passes volume keys through untouched when using MacBook speakers, AirPods, or USB audio.
 - **Zero-Touch HDMI Auto-Connect & IP Recovery:** Detects HDMI plug/unplug automatically. If your router assigns the display a new DHCP IP, it silently rediscovers the display by device ID and reconnects while preserving your saved pairing token.
@@ -65,9 +67,10 @@ This compiles `SamsungMonitor.app` natively for your Mac, installs it into `/App
    - When your Samsung screen shows **"SamsungMonitor wants to connect"**, press **Allow** once using your physical Samsung remote.
    - Your pairing token is saved locally—you won't be asked again.
 
-3. **Place the Remote Widget on Your Desktop:**
-   - Click the **speaker icon** → **Desktop Remote Widget** (`⌘W`), then drag the frosted-glass remote anywhere on your Desktop. It remembers its position and reappears automatically on launch.
-   - *(Recommended)* Enable **Launch at Login** from the menu bar dropdown.
+3. **Add the Native macOS Widget to Your Desktop:**
+   - Right-click anywhere on your macOS Desktop → click **Edit Widgets...**
+   - Search for **Samsung Monitor** and drag the **Medium** or **Large** widget onto your Desktop (just like the Calendar widget!).
+   - *(Recommended)* Enable **Launch at Login** from the menu bar dropdown so the widget always responds instantly.
 
 ---
 
