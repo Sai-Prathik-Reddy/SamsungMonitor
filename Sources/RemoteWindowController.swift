@@ -139,12 +139,6 @@ struct SamsungRemoteView: View {
                 .help("Power / Standby")
             }
 
-            // Direct Input Row: HDMI 1 | HDMI 2
-            HStack(spacing: 8) {
-                inputButton(title: "HDMI 1", key: "KEY_HDMI1")
-                inputButton(title: "HDMI 2", key: "KEY_HDMI2")
-            }
-
             // Streaming Apps Row: Netflix | YouTube | Prime | Hotstar
             HStack(spacing: 6) {
                 appButton(.netflix, tint: Color.red.opacity(0.32))
@@ -300,15 +294,6 @@ struct SamsungRemoteView: View {
                 .stroke(Color.white.opacity(0.14), lineWidth: 1)
         )
         .preferredColorScheme(.dark)
-    }
-
-    private func inputButton(title: String, key: String) -> some View {
-        Button(action: { sendKey(key, title) }) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(RemoteButtonStyle(cornerRadius: 8))
     }
 
     private func appButton(_ app: SamsungStreamingApp, tint: Color) -> some View {
@@ -511,7 +496,7 @@ final class RemoteWindowController: NSObject, NSWindowDelegate {
 
         let hosting = NSHostingController(rootView: contentView)
         let panel = RemotePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 248, height: 462),
+            contentRect: NSRect(x: 0, y: 0, width: 248, height: 422),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false

@@ -17,10 +17,10 @@ macOS disables native volume control over HDMI, and Samsung Smart Monitors (runn
 - **Native macOS Desktop & Notification Center Widget (WidgetKit):**
   - Appears right in macOS's native **Edit Widgets** gallery alongside Calendar and Weather—drag and place it anywhere on your Desktop or Notification Center in **Medium** or **Large** size!
   - Works over Wi-Fi even when HDMI is unplugged.
-  - Includes **HDMI 1**, **HDMI 2**, **Netflix**, **YouTube**, **Prime**, **Hotstar**, **Volume (`+` / Mute / `−`)**, **Power**, **Wake**, and (in Large size) a full **D-Pad + Back / Home / Play-Pause**.
-- **Floating / Desktop Remote UI:**
-  - Open anytime from the menu bar (`Open Floating Remote...` / `⌘R` or `Desktop Remote Widget` / `⌘W`).
-  - Direct **HDMI 1** & **HDMI 2** switching and 1-click **Netflix**, **YouTube**, **Prime**, and **Hotstar** app launchers.
+  - Includes **Netflix**, **YouTube**, **Prime**, **Hotstar**, **Volume (`+` / Mute / `−`)**, **Power**, **Wake**, **Home**, **Play/Pause**, and (in Large size) a full **D-Pad + Back**.
+- **Floating Remote UI:**
+  - Open anytime from the menu bar (`Open TV Remote...` / `⌘R`).
+  - 1-click **Netflix**, **YouTube**, **Prime**, and **Hotstar** app launchers.
   - Circular **D-Pad** (Up / Down / Left / Right / OK) + **Mac keyboard navigation** (Arrow keys, Enter, Esc/Delete for Back, Space for Play/Pause).
 - **Native Mac Volume Keys:** Intercepts `Volume Up`, `Volume Down`, and `Mute` keys and suppresses macOS's blocked (🚫) volume overlay.
 - **Smart HDMI Audio Detection:** Automatically activates when HDMI / Samsung audio is selected, and passes volume keys through untouched when using MacBook speakers, AirPods, or USB audio.

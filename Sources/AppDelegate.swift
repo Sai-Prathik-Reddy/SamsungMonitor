@@ -199,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         let allowedKeys: Set<String> = [
             "KEY_VOLUP", "KEY_VOLDOWN", "KEY_MUTE", "KEY_POWER",
-            "KEY_HDMI1", "KEY_HDMI2", "KEY_HOME", "KEY_RETURN",
+            "KEY_HOME", "KEY_RETURN",
             "KEY_PLAY_PAUSE", "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_ENTER"
         ]
 
@@ -419,18 +419,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(mute)
 
         let remoteMenu = NSMenu()
-        let hdmi1Item = NSMenuItem(title: "Switch to HDMI 1", action: #selector(sendHDMI1), keyEquivalent: "")
-        hdmi1Item.target = self
-        hdmi1Item.isEnabled = hasIP
-        remoteMenu.addItem(hdmi1Item)
-
-        let hdmi2Item = NSMenuItem(title: "Switch to HDMI 2", action: #selector(sendHDMI2), keyEquivalent: "")
-        hdmi2Item.target = self
-        hdmi2Item.isEnabled = hasIP
-        remoteMenu.addItem(hdmi2Item)
-
-        remoteMenu.addItem(.separator())
-
         let netflixItem = NSMenuItem(title: "Launch Netflix", action: #selector(launchNetflix), keyEquivalent: "")
         netflixItem.target = self
         netflixItem.isEnabled = hasIP
@@ -590,8 +578,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func sendMute() { client.sendKey("KEY_MUTE") }
     @objc private func sendPower() { client.sendKey("KEY_POWER") }
     @objc private func sendWake() { _ = client.sendWakeOnLAN() }
-    @objc private func sendHDMI1() { client.sendKey("KEY_HDMI1") }
-    @objc private func sendHDMI2() { client.sendKey("KEY_HDMI2") }
     @objc private func launchNetflix() { client.launchApp(.netflix) }
     @objc private func launchYouTube() { client.launchApp(.youtube) }
     @objc private func launchPrime() { client.launchApp(.prime) }

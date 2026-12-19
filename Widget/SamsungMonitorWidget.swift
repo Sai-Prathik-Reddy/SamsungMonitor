@@ -53,16 +53,16 @@ struct SamsungMonitorWidgetView: View {
                 widgetIconLink("power", url: "samsungmonitor://key?code=KEY_POWER", tint: Color.red.opacity(0.65), fg: .white, width: 32, height: 24)
             }
 
-            // Inputs + Volume Row
+            // Volume & Quick Controls Row
             HStack(spacing: 6) {
-                widgetTextLink("HDMI 1", url: "samsungmonitor://key?code=KEY_HDMI1", tint: Color.white.opacity(0.14), height: 34)
-                widgetTextLink("HDMI 2", url: "samsungmonitor://key?code=KEY_HDMI2", tint: Color.white.opacity(0.14), height: 34)
+                widgetIconLink("speaker.minus.fill", url: "samsungmonitor://key?code=KEY_VOLDOWN", tint: Color.white.opacity(0.14), fg: .primary, height: 36)
+                widgetIconLink("speaker.slash.fill", url: "samsungmonitor://key?code=KEY_MUTE", tint: Color.white.opacity(0.12), fg: .secondary, height: 36)
+                widgetIconLink("speaker.plus.fill", url: "samsungmonitor://key?code=KEY_VOLUP", tint: Color.white.opacity(0.14), fg: .primary, height: 36)
 
                 Divider().frame(height: 22)
 
-                widgetIconLink("speaker.minus.fill", url: "samsungmonitor://key?code=KEY_VOLDOWN", tint: Color.white.opacity(0.12), fg: .primary, height: 34)
-                widgetIconLink("speaker.slash.fill", url: "samsungmonitor://key?code=KEY_MUTE", tint: Color.white.opacity(0.12), fg: .secondary, height: 34)
-                widgetIconLink("speaker.plus.fill", url: "samsungmonitor://key?code=KEY_VOLUP", tint: Color.white.opacity(0.12), fg: .primary, height: 34)
+                widgetIconLink("house.fill", url: "samsungmonitor://key?code=KEY_HOME", tint: Color.white.opacity(0.12), fg: .primary, height: 36)
+                widgetIconLink("playpause.fill", url: "samsungmonitor://key?code=KEY_PLAY_PAUSE", tint: Color.white.opacity(0.12), fg: .primary, height: 36)
             }
 
             // Streaming Apps Row
@@ -91,18 +91,12 @@ struct SamsungMonitorWidgetView: View {
                 widgetIconLink("power", url: "samsungmonitor://key?code=KEY_POWER", tint: Color.red.opacity(0.68), fg: .white, width: 34, height: 26)
             }
 
-            // Direct Inputs: HDMI 1 | HDMI 2
-            HStack(spacing: 8) {
-                widgetTextLink("HDMI 1", url: "samsungmonitor://key?code=KEY_HDMI1", tint: Color.white.opacity(0.14), height: 30)
-                widgetTextLink("HDMI 2", url: "samsungmonitor://key?code=KEY_HDMI2", tint: Color.white.opacity(0.14), height: 30)
-            }
-
             // Streaming Apps: Netflix | YouTube | Prime | Hotstar
             HStack(spacing: 6) {
-                widgetAppLink("Netflix", app: "netflix", tint: Color.red.opacity(0.35), height: 30)
-                widgetAppLink("YouTube", app: "youtube", tint: Color.red.opacity(0.22), height: 30)
-                widgetAppLink("Prime", app: "prime", tint: Color.cyan.opacity(0.28), height: 30)
-                widgetAppLink("Hotstar", app: "hotstar", tint: Color.blue.opacity(0.32), height: 30)
+                widgetAppLink("Netflix", app: "netflix", tint: Color.red.opacity(0.35), height: 34)
+                widgetAppLink("YouTube", app: "youtube", tint: Color.red.opacity(0.22), height: 34)
+                widgetAppLink("Prime", app: "prime", tint: Color.cyan.opacity(0.28), height: 34)
+                widgetAppLink("Hotstar", app: "hotstar", tint: Color.blue.opacity(0.32), height: 34)
             }
 
             // Middle: D-Pad + Volume Rocker
@@ -192,7 +186,7 @@ struct SamsungMonitorWidget: Widget {
             SamsungMonitorWidgetView(entry: entry)
         }
         .configurationDisplayName("Samsung Monitor Remote")
-        .description("Control volume, HDMI 1/2, power, and launch Netflix, YouTube, Prime, or Hotstar right from your Desktop.")
+        .description("Control volume, power, navigation, and launch Netflix, YouTube, Prime, or Hotstar right from your Desktop.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
